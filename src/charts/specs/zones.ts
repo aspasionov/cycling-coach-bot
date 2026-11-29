@@ -17,13 +17,13 @@ const block = (title: string, rows: ZoneRow[], colors: string[]) => {
     height: rows.length * 52,
     data: { values },
     encoding: {
-      y: { field: 'name', type: 'nominal', sort: null, title: null, axis: { labelFontSize: 20, labelColor: C.text, labelLimit: 260 } },
+      y: { field: 'name', type: 'nominal', sort: null, title: 'зона · діапазон', axis: { labelFontSize: 20, labelColor: C.text, labelLimit: 260 } },
     },
     layer: [
       {
         mark: { type: 'bar', height: 34, cornerRadiusEnd: 6 },
         encoding: {
-          x: { field: 'pct', type: 'quantitative', axis: null, scale: { domain: [0, Math.max(...values.map((v) => v.pct), 0.01) * 1.35] } },
+          x: { field: 'pct', type: 'quantitative', title: 'частка часу у зоні', axis: { format: '.0%', tickCount: 4 }, scale: { domain: [0, Math.max(...values.map((v) => v.pct), 0.01) * 1.35] } },
           color: { field: 'zone', type: 'nominal', sort: null, scale: { range: colors }, legend: null },
         },
       },
@@ -35,10 +35,10 @@ const block = (title: string, rows: ZoneRow[], colors: string[]) => {
   };
 };
 
-export const zonesSpec = (hr: ZoneRow[], power: ZoneRow[] | null, subtitle: string): VlSpec =>
+export const zonesSpec = (hr: ZoneRow[], power: ZoneRow[] | null, subtitle: string, title = 'Час у зонах'): VlSpec =>
   ({
-    title: { text: 'Час у зонах', subtitle },
-    vconcat: [block('Пульс', hr, HR_ZONE_COLORS), ...(power ? [block('Потужність', power, POWER_ZONE_COLORS)] : [])],
+    title: { text: title, subtitle },
+    vconcat: [...(hr.length ? [block('Пульс', hr, HR_ZONE_COLORS)] : []), ...(power ? [block('Потужність', power, POWER_ZONE_COLORS)] : [])],
     spacing: 50,
     resolve: { scale: { color: 'independent', x: 'independent', y: 'independent' } },
   }) as VlSpec;

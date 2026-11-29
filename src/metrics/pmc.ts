@@ -64,3 +64,19 @@ export const COGGAN_ZONES = [
 
 export const powerZones = (ftp: number) =>
   COGGAN_ZONES.map((z) => ({ ...z, loW: Math.round(z.lo * ftp), hiW: Number.isFinite(z.hi) ? Math.round(z.hi * ftp) - 1 : null }));
+
+/** Continues a PMC series with planned daily TSS (dates must follow `last.date`; gaps count as 0). */
+export function projectPmc(last: PmcPoint, planned: Map<string, number>, until: string, ctlDays = 42, atlDays = 7): PmcPoint[] {
+  const kCtl = 1 - Math.exp(-1 / ctlDays);
+  const kAtl = 1 - Math.exp(-1 / atlDays);
+  const out: PmcPoint[] = [];
+  let { ctl, atl } = last;
+  for (let d = addDays(last.date, 1); d <= until; d = addDays(d, 1)) {
+    const tss = planned.get(d) ?? 0;
+    const tsb = ctl - atl;
+    ctl += (tss - ctl) * kCtl;
+    atl += (tss - atl) * kAtl;
+    out.push({ date: d, tss, ctl, atl, tsb });
+  }
+  return out;
+}

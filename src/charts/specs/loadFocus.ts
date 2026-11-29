@@ -5,14 +5,14 @@ export interface LoadBand { band: string; load: number; min: number; max: number
 
 export const LOAD_COLORS = { low: C.cyan, high: C.orange, anaerobic: C.purple };
 
-export const loadFocusSpec = (bands: LoadBand[], subtitle: string): VlSpec => ({
+export const loadFocusSpec = (bands: LoadBand[], subtitle: string, yTitle = 'навантаження за 4 тижні (сірий — цільовий діапазон)'): VlSpec => ({
   title: { text: 'Training Load Focus', subtitle },
   data: { values: bands },
-  encoding: { x: { field: 'band', type: 'nominal', sort: null, title: null, axis: { labelFontSize: 22, labelColor: C.text, labelAngle: 0, labelLimit: 300 } } },
+  encoding: { x: { field: 'band', type: 'nominal', sort: null, title: 'тип навантаження', axis: { labelFontSize: 22, labelColor: C.text, labelAngle: 0, labelLimit: 300 } } },
   layer: [
     {
       mark: { type: 'bar', width: { band: 0.75 }, color: '#2b3037', cornerRadius: 6 },
-      encoding: { y: { field: 'min', type: 'quantitative', title: 'навантаження (4 тижні)' }, y2: { field: 'max' } },
+      encoding: { y: { field: 'min', type: 'quantitative', title: yTitle }, y2: { field: 'max' } },
     },
     {
       mark: { type: 'bar', width: { band: 0.4 }, cornerRadiusEnd: 6 },

@@ -13,10 +13,10 @@ export const powerCurveSpec = (points: CurvePoint[], subtitle: string, weight?: 
       mark: { type: 'line', strokeWidth: 4, interpolate: 'monotone', point: { size: 140 } },
       encoding: {
         x: {
-          field: 'seconds', type: 'quantitative', scale: { type: 'log', domain: [5, 3600] }, title: null,
+          field: 'seconds', type: 'quantitative', scale: { type: 'log', domain: [5, 3600] }, title: 'тривалість зусилля (логарифмічна шкала)',
           axis: { values: [5, 15, 30, 60, 120, 300, 600, 1200, 3600], labelExpr: "datum.value < 60 ? datum.value + 's' : datum.value < 3600 ? datum.value/60 + 'm' : '60m'" },
         },
-        y: { field: 'watts', type: 'quantitative', title: 'W' },
+        y: { field: 'watts', type: 'quantitative', title: 'найкраща середня потужність, W' },
         color: { field: 'series', type: 'nominal', title: null, scale: { domain: [...new Set(points.map((p) => p.series))], range: [C.orange, C.blue, C.muted] }, legend: { labelLimit: 400 } },
       },
     },

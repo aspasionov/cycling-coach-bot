@@ -81,11 +81,11 @@ For autostart see `deploy/coach-bot.service` (systemd; edit `User` and paths).
 ## Commands
 | | |
 |---|---|
-| auto | new ride → zones chart + analysis |
-| `/analyze [n]` | analyse latest (or n-th latest) activity |
+| auto | new ride → captioned charts (timeline power/HR/cadence, zones, ride power curve, comparison) + analysis |
+| `/analyze [n]` | same as auto, for latest (or n-th latest) activity |
 | `/summary [week\|month\|year]` | charts: volume, PMC (CTL/ATL/TSB), power curve, HR + power zones, load focus, FTP trend + coach summary |
-| `/plan [wishes]` | week plan from next Monday, zip of `.zwo`, recommended Zwift events |
-| `/workout [desc]` | one `.zwo` for today |
+| `/plan [wishes]` | week plan from next Monday: captioned charts (week TSS by day, CTL/ATL/TSB projection, Zwift-style workout profiles, intensity split) + zip of `.zwo` + recommended Zwift events |
+| `/workout [desc]` | one `.zwo` for today: captioned charts (Zwift-style profile with watts, time in power zones, impact on form) + how to ride it + fueling |
 | `/form` | readiness (HRV, sleep, body battery, TSB) |
 | morning briefing | `/form` + today's events, at `/settings briefing 07:30` |
 | `/events [race\|group\|workout\|tt]` | Zwift events matching your category |

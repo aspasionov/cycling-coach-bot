@@ -119,3 +119,36 @@ export function estimateTss(w: ZwoWorkout): number {
 
 export const safeFileName = (s: string) =>
   s.normalize('NFKD').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '_').slice(0, 60) || 'workout';
+
+export interface Block { start: number; end: number; from: number; to: number } // seconds, power fraction
+
+/** Flattens a workout into time blocks (for profile charts and zone stats). */
+export function workoutBlocks(input: ZwoWorkout): Block[] {
+  const w = workoutSchema.parse(input);
+  const out: Block[] = [];
+  let t = 0;
+  const push = (d: number, from: number, to: number) => {
+    out.push({ start: t, end: t + d, from, to });
+    t += d;
+  };
+  for (const s of w.steps) {
+    if (s.type === 'intervals') for (let i = 0; i < s.repeat; i++) { push(s.onDuration, s.onPower, s.onPower); push(s.offDuration, s.offPower, s.offPower); }
+    else if (s.type === 'steady') push(s.duration, s.power, s.power);
+    else if (s.type === 'freeride') push(s.duration, 0.6, 0.6);
+    else push(s.duration, s.powerLow, s.powerHigh);
+  }
+  return out;
+}
+
+/** Seconds per Coggan zone (7) for a workout. Ramps split into 10 s slices. */
+export function workoutZoneSeconds(input: ZwoWorkout): number[] {
+  const bounds = [0.55, 0.75, 0.9, 1.05, 1.2, 1.5];
+  const zone = (p: number) => bounds.findIndex((b) => p < b) === -1 ? 6 : bounds.findIndex((b) => p < b);
+  const secs = Array(7).fill(0);
+  for (const b of workoutBlocks(input)) {
+    const d = b.end - b.start;
+    if (b.from === b.to) secs[zone(b.from)] += d;
+    else for (let x = 0; x < d; x += 10) secs[zone(b.from + ((b.to - b.from) * (x + 5)) / d)] += Math.min(10, d - x);
+  }
+  return secs;
+}

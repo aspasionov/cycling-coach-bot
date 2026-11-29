@@ -15,8 +15,8 @@ export const pmcSpec = (points: PmcPoint[], subtitle: string): VlSpec => {
         data: { values: points.map((p) => ({ date: p.date, tss: Math.round(p.tss) })) },
         mark: { type: 'bar', color: '#3a3f47', opacity: 0.9, width: Math.max(4, Math.floor(820 / Math.max(points.length, 1)) - 4) },
         encoding: {
-          x: { field: 'date', type: 'temporal', title: null, axis: { format: '%d.%m', tickCount: 8 } },
-          y: { field: 'tss', type: 'quantitative', title: 'TSS / день' },
+          x: { field: 'date', type: 'temporal', title: 'дата', axis: { format: '%d.%m', tickCount: 8 } },
+          y: { field: 'tss', type: 'quantitative', title: 'TSS за день (сірі стовпці)' },
         },
       },
       {
@@ -26,7 +26,7 @@ export const pmcSpec = (points: PmcPoint[], subtitle: string): VlSpec => {
             mark: { type: 'line', strokeWidth: 4, interpolate: 'monotone' },
             encoding: {
               x: { field: 'date', type: 'temporal' },
-              y: { field: 'v', type: 'quantitative', title: 'CTL / ATL / TSB' },
+              y: { field: 'v', type: 'quantitative', title: 'CTL / ATL / TSB (лінії)' },
               color: {
                 field: 'metric', type: 'nominal', title: null,
                 scale: { domain: ['Fitness (CTL)', 'Fatigue (ATL)', 'Form (TSB)'], range: [C.blue, C.purple, C.orange] },

@@ -1,10 +1,13 @@
 import type { Bot } from 'grammy';
 import { repo, type Settings } from '../../db/repo.js';
 import { runAgent } from '../../claude/agent.js';
-import { deliver, handler, sendImages, sendText } from '../telegram.js';
+import { deliver, handler, sendText } from '../telegram.js';
+import { sendReport } from '../../report.js';
+import { buildPlanCharts, PLAN_CHART_INFO, PLAN_CHART_NAMES } from '../../planReport.js';
+import { buildWorkoutCharts, WORKOUT_CHART_INFO, WORKOUT_CHART_NAMES } from '../../workoutReport.js';
 import { analyzeActivity } from '../../analysis.js';
 import { backfill, syncRecent } from '../../garmin/sync.js';
-import { buildSummary, type Period } from '../../summary/build.js';
+import { buildSummary, CHART_INFO, type Period } from '../../summary/build.js';
 import { pmcSeries } from '../../claude/context.js';
 import { zwiftEnabled } from '../../zwift/api.js';
 import { config } from '../../config.js';
@@ -57,39 +60,65 @@ export function registerCommands(bot: Bot) {
     const period = (['week', 'month', 'year'].includes(arg) ? arg : 'week') as Period;
     await syncRecent(10);
     const s = await buildSummary(period);
-    await sendImages(s.images);
-    const res = await runAgent(
-      `Зроби короткий підсумок періоду для велосипедиста на основі цих чисел (графіки вже надіслані, не дублюй їх, а інтерпретуй):
+    const periodTitle = period === 'week' ? 'тиждень' : period === 'month' ? 'місяць' : 'рік';
+    await sendReport({
+      heading: `📊 <b>Підсумок за ${periodTitle}</b>`,
+      images: s.images,
+      info: CHART_INFO,
+      task: `Ти коментуєш графіки підсумку тренувань велосипедиста. Дані (ті самі числа, що на графіках):
 ${JSON.stringify(s.facts)}
-Структура: <b>Підсумок</b> (км, час, набір, TSS, кількість, порівняння з попереднім періодом у %), <b>Форма</b> (CTL/ATL/TSB → що це означає), <b>Потужність</b> (піки, W/kg, FTP профілю vs оцінка), <b>Пульсові зони</b> (короткий список зон з bpm і хвилинами, оцінка розподілу інтенсивності, чи зони актуальні), <b>Висновок</b> (1-3 дії). Garmin тягни лише якщо бракує даних.`,
-      { maxTurns: 6 },
-    );
-    await sendText(res.text);
+Для zones обовʼязково назви межі пульсових зон і чи вони актуальні (hr_zones_possibly_stale, max_hr_seen). Garmin тягни лише якщо бракує даних.`,
+      headerHint: '2-4 рядки: км, час, набір, TSS, кількість заїздів і зміна vs попередній період у %',
+      extra: { conclusion: ['✅ <b>Що робити далі</b>', '3 конкретні дії на наступний період, кожна з нового рядка з "• "'] },
+      maxTurns: 6,
+    });
   }, 'upload_photo'));
 
   bot.command('plan', handler(async (_ctx, arg) => {
     await syncRecent(5);
     const start = weekStart();
-    const res = await runAgent(
-      `Склади план тренувань на тиждень з ${start} (Пн) по 7 днів.
+    await sendReport({
+      heading: `🗓 <b>План на тиждень з ${start}</b>`,
+      images: [],
+      late: { names: PLAN_CHART_NAMES, build: buildPlanCharts },
+      info: PLAN_CHART_INFO,
+      task: `Склади план тренувань на 7 днів з ${start} (понеділок).
 ${arg ? `Побажання атлета: ${arg}` : ''}
 Кроки:
-1. Оціни поточну форму (TSB, training readiness, HRV, сон з Garmin) і цілі.
+1. Оціни поточну форму (TSB з контексту, training readiness, HRV, сон з Garmin) і цілі.
 2. ${zwiftEnabled() ? 'Подивись Zwift івенти на тиждень (zwift_events within_hours=168, під категорію атлета) — встав 1-2 доречні (гонка/груповий заїзд) замість відповідних сесій.' : 'Zwift недоступний — без івентів.'}
 3. Дотримуйся налаштувань: години/тиждень, дні, indoor/outdoor.
-4. Виклич build_workouts для всіх indoor сесій (крім днів відпочинку та івентів).
-Відповідь: таблиця-список по днях (день — тип — тривалість — TSS — мета), рекомендовані івенти з часом у ${config.TZ} та id, сумарний TSS тижня і очікувана зміна CTL.`,
-      { maxTurns: 30 },
-    );
-    await deliver(res, `plan_${start}`);
+4. Виклич build_workouts для всіх indoor сесій (крім відпочинку та івентів).
+5. Виклич submit_plan з УСІМА 7 днями (включно з відпочинком та івентами, для івенту — event_id і event_start_local у ${config.TZ}).
+Атлет отримає графіки: план тижня (TSS по днях), прогноз CTL/ATL/TSB, профілі .zwo тренувань, розподіл інтенсивності — коментуй їх, знаючи свій план.`,
+      headerHint: 'ідея тижня в 2-3 реченнях: фокус, сумарний TSS, очікувана зміна CTL',
+      extra: {
+        days: ['📋 <b>По днях</b>', 'список по днях: "• Пн 01.12 — назва, хв, TSS — мета" (для івентів час і id)'],
+        events: ['🏁 <b>Рекомендовані івенти</b>', 'івенти з часом, id і чому саме вони; порожній рядок якщо івентів нема'],
+      },
+      maxTurns: 30,
+      zipName: `plan_${start}`,
+    });
   }, 'upload_document'));
 
   bot.command('workout', handler(async (_ctx, arg) => {
-    const res = await runAgent(
-      `Створи одне тренування на сьогодні для Zwift${arg ? `: ${arg}` : ' з урахуванням поточної форми і плану'}. Перевір readiness у Garmin. Виклич build_workouts. Відповідь: структура, мета, як виконувати.`,
-      { maxTurns: 12 },
-    );
-    await deliver(res, 'workout');
+    await sendReport({
+      heading: `🏋️ <b>Тренування на сьогодні</b>`,
+      images: [],
+      late: { names: WORKOUT_CHART_NAMES, build: buildWorkoutCharts },
+      info: WORKOUT_CHART_INFO,
+      task: `Створи ОДНЕ тренування на сьогодні для Zwift${arg ? `: ${arg}` : ' з урахуванням поточної форми, цілей і останніх тренувань'}.
+Перевір readiness/HRV/сон у Garmin і TSB з контексту — якщо атлет втомлений, полегши сесію і поясни чому.
+Виклич build_workouts рівно з одним тренуванням (day = сьогодні). Додай короткі мотивуючі textevents українською.
+Атлет отримає графіки: профіль тренування, час у зонах потужності, вплив на форму — коментуй їх.`,
+      headerHint: 'назва, тривалість, ~TSS і мета сесії в 1-2 реченнях; якщо полегшено через втому — скажи',
+      extra: {
+        how: ['📋 <b>Як виконувати</b>', 'кроки по блоках з ватами (від FTP) і каденсом, кожен з нового рядка з "• "; на що звернути увагу'],
+        fuel: ['🍌 <b>Харчування</b>', '1-2 рядки: що їсти/пити до і під час (якщо сесія > 60 хв або інтенсивна); інакше порожній рядок'],
+      },
+      maxTurns: 12,
+      zipName: 'workout',
+    });
   }, 'upload_document'));
 
   bot.command('form', handler(async () => {

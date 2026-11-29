@@ -63,6 +63,22 @@ export async function sendWorkouts(workouts: PlannedWorkout[], fileBase: string)
   await bot.api.sendDocument(chatId, new InputFile(zip, `${fileBase}.zip`), { caption: `${workouts.length} тренувань .zwo → Documents/Zwift/Workouts/<ZwiftID>/` });
 }
 
+const CAPTION_LIMIT = 1024;
+
+/** Photo with HTML caption; if the caption is too long, the overflow goes into a follow-up message. */
+export async function sendPhotoCaptioned(png: Buffer, name: string, caption: string, overflow?: string) {
+  const full = overflow ? `${caption}\n\n${overflow}` : caption;
+  const fits = stripTags(full).length <= CAPTION_LIMIT;
+  const cap = fits ? full : caption;
+  const file = () => new InputFile(png, `${name}.png`);
+  try {
+    await bot.api.sendPhoto(chatId, file(), { caption: cap, parse_mode: 'HTML' });
+  } catch {
+    await bot.api.sendPhoto(chatId, file(), { caption: stripTags(cap).slice(0, CAPTION_LIMIT) });
+  }
+  if (!fits && overflow) await sendText(overflow);
+}
+
 /** Sends agent text + any generated workouts. */
 export async function deliver(res: AgentResult, zipName = 'workouts') {
   await sendText(res.text);

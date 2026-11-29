@@ -85,6 +85,38 @@ async function curve(n: number): Promise<CurveRes | null> {
 const curvePoints = (r: CurveRes | null, series: string): CurvePoint[] =>
   Object.entries(r?.season_bests ?? {}).filter(([k]) => DURATIONS[k]).map(([k, v]) => ({ seconds: DURATIONS[k], watts: v.watts, series }));
 
+/** Telegram caption info per chart: what it is and how to read it. */
+export const CHART_INFO: Record<string, { title: string; howTo: string }> = {
+  volume: {
+    title: '📏 Обсяг',
+    howTo: 'Сині стовпці — кілометри (ліва вісь), помаранчева лінія — набір висоти (права вісь). Показує, як розподілене навантаження по днях/тижнях.',
+  },
+  pmc: {
+    title: '📈 Форма: Fitness / Fatigue / Form',
+    howTo: 'Сірі стовпці — TSS кожного дня. Синя лінія CTL — фітнес (навантаження за ~6 тижнів), фіолетова ATL — втома (~7 днів), помаранчева TSB = CTL − ATL — свіжість. TSB від −10 до −30 — продуктивне тренування, нижче −30 — ризик перевтоми, +5…+25 — свіжий, готовий до гонки.',
+  },
+  power_curve: {
+    title: '⚡ Power curve',
+    howTo: 'Найкраща середня потужність за кожну тривалість: 5 с — спринт, 1 хв — анаеробна, 5 хв — VO2max, 20 хв — близько до FTP. Помаранчева — цей період, синя — найкраще за останні 50 заїздів. Якщо помаранчева нижче — є куди рости саме на цих тривалостях.',
+  },
+  zones: {
+    title: '❤️ Пульсові зони і зони потужності',
+    howTo: 'Скільки часу ти провів у кожній зоні (довжина смуги — частка часу, справа — год:хв і %). Ліворуч — межі зон у bpm (з профілю Garmin) і у ватах (від FTP). Для бази більшість часу має бути в Z1–Z2.',
+  },
+  load_focus: {
+    title: '🎯 Training Load Focus',
+    howTo: 'Навантаження за 4 тижні у трьох категоріях. Сірий прямокутник — рекомендований Garmin діапазон, кольоровий стовпець — твоє фактичне. Нижче сірого — дефіцит цього типу навантаження.',
+  },
+  intensity: {
+    title: '🎯 Розподіл інтенсивності',
+    howTo: 'Частка часу на низькій (Z1–Z2), середній (Z3–Z4) і високій (Z5+) інтенсивності за потужністю. Класичний поляризований підхід: ~75–80% низька, ~5–10% середня, ~15–20% висока.',
+  },
+  ftp: {
+    title: '🏋️ FTP і W/kg',
+    howTo: 'Синя ступінчаста лінія — FTP (ліва вісь), зелений пунктир — W/kg (права вісь). Росте — тренування працюють.',
+  },
+};
+
 export interface SummaryResult {
   images: { name: string; png: Buffer }[];
   facts: Record<string, unknown>; // numbers for Claude's text
@@ -112,7 +144,7 @@ export async function buildSummary(period: Period): Promise<SummaryResult> {
   const prv = totals(prev.filter((a) => isCycling(a.type)));
 
   // 1. volume
-  images.push({ name: 'volume', png: await renderPng(volumeSpec(volumeRows(rides, period, from, days), 'Обсяг', `${periodLabel} · ${cur.km} км · ${cur.time} год · ${cur.elevation_m} м`)) });
+  images.push({ name: 'volume', png: await renderPng(volumeSpec(volumeRows(rides, period, from, days), 'Обсяг', `${periodLabel} · ${cur.km} км · ${cur.time} год · ${cur.elevation_m} м`, period === 'week' ? 'день' : period === 'month' ? 'тиждень (дата початку)' : 'місяць')) });
 
   // 2. PMC (always last 6 weeks for week, else whole period)
   const daily = new Map<string, number>();
@@ -178,7 +210,7 @@ export async function buildSummary(period: Period): Promise<SummaryResult> {
         { band: 'Z1–Z2 (низька)', load: split[0], min: 0, max: 0, color: LOAD_COLORS.low },
         { band: 'Z3–Z4 (середня)', load: split[1], min: 0, max: 0, color: LOAD_COLORS.high },
         { band: 'Z5+ (висока)', load: split[2], min: 0, max: 0, color: LOAD_COLORS.anaerobic },
-      ], 'розподіл часу за потужністю, %')),
+      ], 'розподіл часу за потужністю', '% часу')),
     });
   }
 

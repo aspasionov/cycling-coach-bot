@@ -9,8 +9,21 @@ const ok = (data: unknown) => ({ content: [{ type: 'text' as const, text: typeof
 const fail = (msg: string) => ({ content: [{ type: 'text' as const, text: msg }], isError: true });
 
 /** Per-run collector: tools push outputs here, bot sends them after the run. */
+export const planDaySchema = z.object({
+  date: z.string().describe('YYYY-MM-DD'),
+  kind: z.enum(['workout', 'event', 'outdoor', 'rest']),
+  title: z.string().max(80),
+  minutes: z.number().int().min(0).max(600),
+  tss: z.number().min(0).max(400),
+  goal: z.string().max(200).optional().describe('мета сесії'),
+  event_id: z.number().int().optional(),
+  event_start_local: z.string().optional().describe('HH:MM in athlete timezone'),
+});
+export type PlanDay = z.infer<typeof planDaySchema>;
+
 export interface RunOutputs {
   workouts: PlannedWorkout[];
+  plan?: PlanDay[];
 }
 
 export function coachServer(out: RunOutputs) {
@@ -62,6 +75,15 @@ export function coachServer(out: RunOutputs) {
         async ({ workouts }) => {
           out.workouts.push(...workouts);
           return ok(workouts.map((w) => ({ day: w.day, name: w.workout.name, minutes: Math.round(workoutDurationS(w.workout) / 60), est_tss: estimateTss(w.workout) })));
+        },
+      ),
+      tool(
+        'submit_plan',
+        'Submit the full weekly plan: exactly one entry per day (7 days), including rest days and Zwift events. Used to draw charts. Call once, after build_workouts.',
+        { days: z.array(planDaySchema).min(1).max(14) },
+        async ({ days }) => {
+          out.plan = days;
+          return ok({ days: days.length, total_tss: Math.round(days.reduce((s, d) => s + d.tss, 0)), total_minutes: days.reduce((s, d) => s + d.minutes, 0) });
         },
       ),
       tool('save_note', 'Persist a durable fact/observation about the athlete for future context.', { kind: z.enum(['analysis', 'fact', 'preference', 'injury', 'plan']), text: z.string().max(600), activity_id: z.number().int().optional() }, async (a) => {
