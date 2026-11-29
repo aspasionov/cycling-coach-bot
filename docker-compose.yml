@@ -1,0 +1,23 @@
+services:
+  bot:
+    build: .
+    image: cycling-coach-bot
+    container_name: coach-bot
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      GARMIN_MCP_COMMAND: garmin-mcp
+      GARMIN_MCP_ARGS: ""
+      DB_PATH: /app/data/coach.db
+    volumes:
+      - coach-data:/app/data
+      - garmin-tokens:/home/node/.garminconnect
+      - claude-sessions:/home/node/.claude
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+volumes:
+  coach-data:
+  garmin-tokens:
+  claude-sessions:
