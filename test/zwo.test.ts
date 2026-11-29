@@ -40,3 +40,16 @@ describe('zwo builder', () => {
     expect(safeFileName('VO2 5x3 / hard!')).toBe('VO2_5x3_hard');
   });
 });
+
+describe('workout naming', () => {
+  it('prefixes DD-MM and does not duplicate an existing date', async () => {
+    const { withDate } = await import('../src/zwo/builder.js');
+    expect(withDate('Sweet Spot 3x12', '2026-12-01')).toBe('01-12 Sweet Spot 3x12');
+    expect(withDate('01.12 Sweet Spot', '2026-12-01')).toBe('01-12 Sweet Spot');
+    expect(withDate('1-12 — VO2', '2026-12-01')).toBe('01-12 VO2');
+    expect(withDate('VO2max 5x3', '2026-11-30')).toBe('30-11 VO2max 5x3');
+  });
+  it('keeps the date in the file name', () => {
+    expect(safeFileName('01-12 Sweet Spot 3x12')).toBe('01-12_Sweet_Spot_3x12');
+  });
+});

@@ -9,7 +9,6 @@ COPY package.json package-lock.json ./
 RUN npm ci
 COPY tsconfig.json ./
 COPY src ./src
-COPY scripts ./scripts
 COPY test ./test
 RUN npm run build && npm prune --omit=dev
 
@@ -22,7 +21,7 @@ ENV NODE_ENV=production \
     GARMIN_MCP_COMMAND=garmin-mcp \
     GARMIN_MCP_ARGS= \
     DB_PATH=/app/data/coach.db
-RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl git fonts-dejavu-core tzdata \
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl git tzdata \
     && rm -rf /var/lib/apt/lists/*
 
 USER node

@@ -8,8 +8,11 @@ export interface PlannedWorkout {
 
 export async function zipPlan(items: PlannedWorkout[], readme: string): Promise<Buffer> {
   const zip = new JSZip();
-  for (const [i, it] of items.entries()) {
-    const file = `${String(i + 1).padStart(2, '0')}_${it.day}_${safeFileName(it.workout.name)}.zwo`;
+  const used = new Set<string>();
+  for (const it of [...items].sort((a, b) => a.day.localeCompare(b.day))) {
+    let file = `${safeFileName(it.workout.name)}.zwo`;
+    for (let n = 2; used.has(file); n++) file = `${safeFileName(it.workout.name)}_${n}.zwo`;
+    used.add(file);
     zip.file(file, buildZwo(it.workout));
   }
   zip.file('README.txt', readme);

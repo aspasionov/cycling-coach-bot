@@ -35,18 +35,6 @@ export async function sendText(text: string) {
   }
 }
 
-export async function sendImages(images: { name: string; png: Buffer }[], caption?: string) {
-  if (!images.length) return;
-  if (images.length === 1) {
-    await bot.api.sendPhoto(chatId, new InputFile(images[0].png, `${images[0].name}.png`), caption ? { caption } : {});
-    return;
-  }
-  await bot.api.sendMediaGroup(
-    chatId,
-    images.slice(0, 10).map((img, i) => ({ type: 'photo' as const, media: new InputFile(img.png, `${img.name}.png`), ...(i === 0 && caption ? { caption } : {}) })),
-  );
-}
-
 export async function sendWorkouts(workouts: PlannedWorkout[], fileBase: string) {
   if (!workouts.length) return;
   const readme = [
@@ -61,22 +49,6 @@ export async function sendWorkouts(workouts: PlannedWorkout[], fileBase: string)
   ].join('\n');
   const zip = await zipPlan(workouts, readme);
   await bot.api.sendDocument(chatId, new InputFile(zip, `${fileBase}.zip`), { caption: `${workouts.length} тренувань .zwo → Documents/Zwift/Workouts/<ZwiftID>/` });
-}
-
-const CAPTION_LIMIT = 1024;
-
-/** Photo with HTML caption; if the caption is too long, the overflow goes into a follow-up message. */
-export async function sendPhotoCaptioned(png: Buffer, name: string, caption: string, overflow?: string) {
-  const full = overflow ? `${caption}\n\n${overflow}` : caption;
-  const fits = stripTags(full).length <= CAPTION_LIMIT;
-  const cap = fits ? full : caption;
-  const file = () => new InputFile(png, `${name}.png`);
-  try {
-    await bot.api.sendPhoto(chatId, file(), { caption: cap, parse_mode: 'HTML' });
-  } catch {
-    await bot.api.sendPhoto(chatId, file(), { caption: stripTags(cap).slice(0, CAPTION_LIMIT) });
-  }
-  if (!fits && overflow) await sendText(overflow);
 }
 
 /** Sends agent text + any generated workouts. */

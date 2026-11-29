@@ -1,7 +1,7 @@
 # Cycling coach bot
 
 Personal Telegram bot: Garmin (via `garmin_mcp`) + Zwift + Claude Agent SDK.
-Auto-analysis after each ride, `/summary` with charts, weekly `/plan` as a zip of `.zwo` files.
+Auto-analysis after each ride, `/summary` stats, weekly `/plan` as a zip of `.zwo` files (names start with the day, e.g. `01-12 Sweet Spot 3x12`).
 
 ## Run with Docker (recommended)
 
@@ -69,7 +69,7 @@ Backup: `docker compose cp bot:/app/data/coach.db ./coach-backup.db`
 ## Run without Docker
 
 ```bash
-sudo apt install -y nodejs npm fonts-dejavu-core build-essential python3   # Node >= 20
+sudo apt install -y nodejs npm build-essential python3   # Node >= 20
 curl -LsSf https://astral.sh/uv/install.sh | sh
 uvx --python 3.12 --from git+https://github.com/Taxuspt/garmin_mcp garmin-mcp-auth
 cp .env.example .env && chmod 600 .env && nano .env
@@ -81,11 +81,11 @@ For autostart see `deploy/coach-bot.service` (systemd; edit `User` and paths).
 ## Commands
 | | |
 |---|---|
-| auto | new ride → captioned charts (timeline power/HR/cadence, zones, ride power curve, comparison) + analysis |
+| auto | new ride → analysis (pacing/intervals, zones, comparison with recent rides, what to improve, tomorrow) |
 | `/analyze [n]` | same as auto, for latest (or n-th latest) activity |
-| `/summary [week\|month\|year]` | charts: volume, PMC (CTL/ATL/TSB), power curve, HR + power zones, load focus, FTP trend + coach summary |
-| `/plan [wishes]` | week plan from next Monday: captioned charts (week TSS by day, CTL/ATL/TSB projection, Zwift-style workout profiles, intensity split) + zip of `.zwo` + recommended Zwift events |
-| `/workout [desc]` | one `.zwo` for today: captioned charts (Zwift-style profile with watts, time in power zones, impact on form) + how to ride it + fueling |
+| `/summary [week\|month\|year]` | km, time, elevation, TSS, CTL/ATL/TSB, power bests, HR + power zones, next steps |
+| `/plan [wishes]` | week plan from next Monday + zip of `.zwo` named `DD-MM Name` + recommended Zwift events |
+| `/workout [desc]` | one `.zwo` for today (`DD-MM Name`) + how to ride it |
 | `/form` | readiness (HRV, sleep, body battery, TSB) |
 | morning briefing | `/form` + today's events, at `/settings briefing 07:30` |
 | `/events [race\|group\|workout\|tt]` | Zwift events matching your category |
@@ -102,7 +102,6 @@ For autostart see `deploy/coach-bot.service` (systemd; edit `User` and paths).
 ```bash
 npm run dev            # watch mode
 npm test               # zwo builder + PMC tests
-npm run charts:preview # render all charts from fixtures into out/
 ```
 
 ## Notes
